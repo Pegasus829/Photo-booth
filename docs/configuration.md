@@ -374,25 +374,25 @@ scheduled backups are configured, and the number of events as a range (`0`,
 are in [Security](security.md#anonymous-statistics)). The first ping goes out
 on the scheduler's first run at or after a random moment within 30 seconds of
 start, so within about a minute (the same after turning it back on), and the
-startup log says statistics are on with a `[stats]` line. An owner turns them off or on in **Admin → Settings → System**, where
-the request is shown as sent; the dashboard tells owners once (and once
-more when what is sent changes). An owner's
-"off" is remembered across restarts and upgrades. When `ANONYMOUS_STATS` is
+startup log says statistics are on with a `[stats]` line when sharing is
+active. An owner turns them on or off in **Admin → Settings → System**, where
+the request is shown as sent; the dashboard tells owners once after they turn
+sharing on (and once more when what is sent changes). An owner's
+choice is remembered across restarts and upgrades. When `ANONYMOUS_STATS` is
 set (`true` included), the environment wins and the switch is read-only.
-The default applies in production only (`NODE_ENV=production`, as in the
-Docker image and `npm start`): under `npm run dev`, in tests and scripts,
-statistics are off unless `ANONYMOUS_STATS=true`.
+Sharing is **off by default** in every environment until an owner opts in or
+`ANONYMOUS_STATS=true` forces it.
 
 | Variable | Default | Description |
 |---|---|---|
-| `ANONYMOUS_STATS` | `true` *(unset: on in production, until an owner turns it off)* | `false` never shares and deletes the identifier, `true` always shares (also `1`/`0`, `yes`/`no`, `on`/`off`). |
+| `ANONYMOUS_STATS` | unset *(off until an owner turns it on)* | `false` never shares and deletes the identifier, `true` always shares (also `1`/`0`, `yes`/`no`, `on`/`off`). |
 | `STATS_URL` | `https://stats.leoderoin.fr` | Only where the statistics go (`ANONYMOUS_STATS` decides whether they do), `https://` only: no user name, password, query string or fragment. The request is a `POST` to `<STATS_URL>/v1/ping`. |
 
 Like every setting, an invalid value stops the server at startup with a
 `[config]` line naming the variable (`ANONYMOUS_STATS=yes please`,
 `STATS_URL=http://…`); `STATS_URL` is checked even while sharing is off.
-To send nothing at all, not even a first ping, set `ANONYMOUS_STATS=false`
-before starting a new or upgraded instance.
+Unset already sends nothing; set `ANONYMOUS_STATS=false` to lock the admin
+switch off as well.
 Never in a public demo (`DEMO_MODE`), whatever the variables say. The request
 is made by the server: browsers are not involved and the pages'
 Content-Security-Policy doesn't change. It piggybacks on the scheduler, so
