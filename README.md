@@ -5,8 +5,9 @@
 # Guestroll
 
 **Every guest's photos, in one place.**
+Self-hosted photo sharing for weddings, parties and events.
 Guests scan a QR code, their camera opens, and every picture lands in your private album.
-Self-hosted. No app to install, no account to create.
+No app to install, no account to create. Free and open source.
 
 [![Tests](https://github.com/achedon12/guestroll/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/achedon12/guestroll/actions/workflows/tests.yml)
 [![Quality](https://github.com/achedon12/guestroll/actions/workflows/quality.yml/badge.svg?branch=main)](https://github.com/achedon12/guestroll/actions/workflows/quality.yml)
@@ -16,11 +17,12 @@ Self-hosted. No app to install, no account to create.
 [![Docker Hub pulls](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fhub.docker.com%2Fv2%2Frepositories%2Fachedon12%2Fguestroll%2F&query=%24.pull_count&label=Docker%20Hub%20pulls&color=blue&cacheSeconds=300)](https://hub.docker.com/r/achedon12/guestroll)
 [![Image size](https://img.shields.io/docker/image-size/achedon12/guestroll/latest?label=image)](https://hub.docker.com/r/achedon12/guestroll)
 [![Stars](https://img.shields.io/github/stars/achedon12/guestroll?style=flat)](https://github.com/achedon12/guestroll/stargazers)
+[![Watch releases](https://img.shields.io/github/watchers/achedon12/guestroll?label=watch%20releases&style=flat)](#stay-up-to-date)
 [![License: MIT](https://img.shields.io/badge/license-MIT-yellow.svg)](LICENSE)
 [![Ko-fi](https://img.shields.io/badge/Ko--fi-support-ff5e5b?logo=kofi&logoColor=white)](https://ko-fi.com/achedon12)
 [![PayPal](https://img.shields.io/badge/PayPal-donate-00457C?logo=paypal&logoColor=white)](https://www.paypal.me/achedon12)
 
-[Website](https://achedon12.github.io/guestroll/) | [Quick start](#quick-start) | [Features](#features) | [Documentation](https://achedon12.github.io/guestroll/getting-started)
+[Website](https://achedon12.github.io/guestroll/) | [Quick start](#quick-start) | [Features](#features) | [Documentation](https://achedon12.github.io/guestroll/getting-started) | [Stay up to date](#stay-up-to-date)
 
 [![Try the demo](https://img.shields.io/badge/Try_the_demo-live-ffc72c?style=for-the-badge)](https://demo.guestroll.leoderoin.fr)
 
@@ -185,6 +187,8 @@ The image is on GHCR (`ghcr.io/achedon12/guestroll`) and Docker Hub
 
 | | |
 |---|---|
+| [Weddings](docs/wedding-photo-sharing.md) | Self-hosted wedding photo sharing, and a checklist for the day |
+| [Parties and events](docs/event-photo-sharing.md) | Birthdays, company parties, conferences, reunions |
 | [Getting started](docs/getting-started.md) | Install, first event, the day of the event |
 | [Deployment](docs/deployment.md) | Docker, Compose, reverse proxies, HTTPS, backups, upgrades |
 | [Configuration](docs/configuration.md) | Every environment variable |
@@ -206,6 +210,22 @@ The image is on GHCR (`ghcr.io/achedon12/guestroll`) and Docker Hub
 | Camera opens from the QR code | Yes | Yes | No |
 | Live wall | Yes | Depends on the plan | No |
 | Open source | MIT | No | No |
+
+More in [how it compares](docs/alternatives.md): hosted guest photo apps, shared
+cloud albums and other self-hosted software.
+
+## Stay up to date
+
+Get notified when a new version is out, and only then:
+
+1. Click **Watch** at the top of [the repository](https://github.com/achedon12/guestroll).
+2. Choose **Custom**, tick **Releases**, then **Apply**.
+
+Or follow the [releases feed](https://github.com/achedon12/guestroll/releases.atom)
+in any RSS reader. Each release lists what changed and what to do before
+upgrading, see [the changelog](CHANGELOG.md) and [upgrades](docs/deployment.md#upgrades).
+Security fixes are announced in the
+[security advisories](https://github.com/achedon12/guestroll/security/advisories).
 
 ## Contributing
 

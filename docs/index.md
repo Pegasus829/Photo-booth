@@ -1,8 +1,8 @@
 ---
 layout: home
 title: Guestroll
-titleTemplate: Every guest's photos, in one place
-description: "Self-hosted QR-code photo sharing for weddings and parties. Guests scan a QR code, tap the shutter, and every photo lands in your private album. No app, no account, one Docker command."
+titleTemplate: Self-hosted QR code photo sharing for weddings and events
+description: "Self-hosted wedding and event photo sharing with a QR code. Guests scan, tap the shutter, and every photo lands in your private album. No app, no account, free and open source, one Docker command."
 
 hero:
   name: Guestroll
@@ -282,6 +282,12 @@ No per-event price and no plan limits. One container serves as many events as yo
 ## Guides
 
 <div class="home-guides">
+
+[**Weddings**<br>Every guest's photos of your wedding, in one private album.](./wedding-photo-sharing)
+
+[**Parties and events**<br>Birthdays, company parties, conferences, reunions.](./event-photo-sharing)
+
+[**How it compares**<br>Hosted photo apps, shared albums, and self-hosting.](./alternatives)
 
 [**Getting started**<br>Install, sign in, run your first event.](./getting-started)
 

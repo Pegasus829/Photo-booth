@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vitepress'
 import { escapeUnknownTags } from './escape-unknown-tags'
@@ -23,6 +23,27 @@ const ref = version === 'next' ? 'develop' : version
 const isLatest = version === latest
 
 const srcDir = fileURLToPath(new URL('..', import.meta.url))
+// The "## Frequently asked questions" section of a page, as FAQPage structured data: the
+// questions are the ### headings under it and the answers the text until the next heading,
+// markdown links reduced to their text. The page itself stays plain markdown, as on GitHub.
+function faq(relativePath: string) {
+  const file = `${srcDir}${relativePath}`
+  if (!existsSync(file)) return []
+  const section = readFileSync(file, 'utf8').split(/^## Frequently asked questions\s*$/m)[1]?.split(/^## /m)[0]
+  if (!section) return []
+  return section.split(/^### /m).slice(1).map((block) => {
+    const [question, ...answer] = block.split('\n')
+    return {
+      '@type': 'Question',
+      name: question.trim(),
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: answer.join(' ').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/\s+/g, ' ').trim(),
+      },
+    }
+  }).filter((q) => q.name && q.acceptedAnswer.text)
+}
+
 const page = (text: string, link: string) => existsSync(`${srcDir}${link.slice(1)}.md`) ? [{ text, link }] : []
 
 export default defineConfig({
@@ -44,6 +65,8 @@ export default defineConfig({
   head: [
     ['link', { rel: 'icon', type: 'image/svg+xml', href: `${base}favicon.svg` }],
     ['meta', { name: 'theme-color', content: '#ffc72c' }],
+    // proves the site to Google Search Console
+    ['meta', { name: 'google-site-verification', content: 'sfpqyLks88mzFsBGPMgSJI0BO6-7PdtQX4uYTHtrcnw' }],
     ['link', { rel: 'preconnect', href: 'https://fonts.googleapis.com' }],
     ['link', { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: '' }],
     ['link', { rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&display=swap' }],
@@ -75,9 +98,23 @@ export default defineConfig({
         url: site,
         applicationCategory: 'MultimediaApplication',
         operatingSystem: 'Docker (linux/amd64, linux/arm64)',
+        keywords: 'self-hosted wedding photo sharing, QR code photo sharing, event photo app, guest photo upload, open-source alternative',
+        featureList: 'QR code camera without an app, private album, moderation, live wall, photo challenges, guestbook, gallery links, slideshow video, S3 storage',
+        screenshot: site + 'og.png',
+        downloadUrl: 'https://github.com/achedon12/guestroll/pkgs/container/guestroll',
+        codeRepository: repo,
+        sameAs: [repo, 'https://hub.docker.com/r/achedon12/guestroll'],
         license: 'https://opensource.org/licenses/MIT',
         offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' },
         author: { '@type': 'Person', name: 'Achedon12', url: 'https://github.com/achedon12' },
+      })])
+    }
+    const questions = faq(pageData.relativePath)
+    if (questions.length) {
+      head.push(['script', { type: 'application/ld+json' }, JSON.stringify({
+        '@context': 'https://schema.org',
+        '@type': 'FAQPage',
+        mainEntity: questions,
       })])
     }
     return head
@@ -106,6 +143,8 @@ export default defineConfig({
     siteTitle: 'Guestroll',
 
     nav: [
+      // older releases' docs have no use-case pages
+      ...page('Use cases', '/wedding-photo-sharing').map((item) => ({ ...item, activeMatch: '^/(wedding-photo-sharing|event-photo-sharing|alternatives)' })),
       { text: 'Guide', link: '/getting-started', activeMatch: '^/(getting-started|admin-guide|photo-library|customization)' },
       { text: 'Self-hosting', link: '/deployment', activeMatch: '^/(deployment|configuration|security|stability)' },
       { text: 'Reference', link: '/api', activeMatch: '^/(api|architecture|development|design-prompt)' },
@@ -115,6 +154,7 @@ export default defineConfig({
         items: [
           { text: 'Changelog', link: `${repo}/blob/develop/CHANGELOG.md` },
           { text: 'Releases', link: `${repo}/releases` },
+          { text: 'Get notified of releases', link: `${repo}/releases.atom` },
           { text: 'Docker Hub', link: 'https://hub.docker.com/r/achedon12/guestroll' },
           { text: 'Watch the tour', link: 'https://youtu.be/MEuvBB-wVI8' },
           { text: 'Report a bug', link: `${repo}/issues/new/choose` },
@@ -123,6 +163,14 @@ export default defineConfig({
     ],
 
     sidebar: [
+      {
+        text: 'Use cases',
+        items: [
+          ...page('Weddings', '/wedding-photo-sharing'),
+          ...page('Parties and events', '/event-photo-sharing'),
+          ...page('How it compares', '/alternatives'),
+        ],
+      },
       {
         text: 'Guide',
         items: [
