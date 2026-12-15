@@ -154,7 +154,7 @@ Everything is an environment variable; all are optional.
 | `SMTP_USER` / `SMTP_PASSWORD` / `SMTP_FROM` | none | Credentials and sender |
 | `ADMIN_EMAIL` | none | The first owner's sign-in address (while it has none of its own), and where alerts and event summaries go. Ignored, with a warning, when it isn't an email address |
 | `ANALYTICS_PROVIDER` / `ANALYTICS_URL` / `ANALYTICS_SITE_ID` | none | Your own Matomo, Plausible or Umami (also settable in the admin); off when unset |
-| `ANONYMOUS_STATS` | on | Once a day, a random id, the version, the processor type and a few coarse usage indications for the project's maintainer; `false` turns it off (also in the admin) |
+| `ANONYMOUS_STATS` | off | Once a day, a random id, the version, the processor type and a few coarse usage indications for the project's maintainer; off until an owner turns it on (or `true` forces it) |
 | `FACE_SEARCH` / `FACE_SEARCH_KEEP_DAYS` | `false` / `7` | `true` lets hosts turn on the selfie search per event; days face data is kept after an event |
 | `STORAGE_DRIVER` | `local` | `s3` to keep photos in an S3-compatible bucket (`S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`) |
 
@@ -180,8 +180,8 @@ the phone's location included when it recorded one. Once a day, the instance
 sends anonymous statistics to the project's maintainer: a random identifier,
 the version, the processor type and a few coarse usage indications
 (deployment, storage, which optional features are configured, a bucketed
-event count), nothing else. They are on by default:
-set `ANONYMOUS_STATS=false`, or turn them off in **Admin → Settings → System**.
+event count), nothing else. They are off by default:
+turn them on in **Admin → Settings → System**, or set `ANONYMOUS_STATS=true`.
 Details: [Security](https://achedon12.github.io/guestroll/security).
 
 ## Support the project

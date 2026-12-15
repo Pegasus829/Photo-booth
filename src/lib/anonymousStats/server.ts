@@ -85,7 +85,7 @@ export function statsSource(): "env" | "admin" | "default" {
 
 /**
  * Whether sharing is on, before any state is made: the environment, else the
- * owner's choice, else the default (on in production only).
+ * owner's choice, else the default (off until an owner opts in).
  */
 function sharingWanted(): boolean {
   if (config.demo.enabled) return false;

@@ -1,6 +1,6 @@
 /**
- * Anonymous usage statistics, on by default with an off switch: once a day,
- * the instance tells the project's maintainer that it exists, which version
+ * Anonymous usage statistics, off by default with an on switch: once a day,
+ * the instance can tell the project's maintainer that it exists, which version
  * it runs and on which processor. Pure (no server API): read by the
  * configuration at startup, the scheduler, the admin route and the form.
  *
@@ -141,9 +141,8 @@ export interface StatsEnv {
   /** What ANONYMOUS_STATS says; false when unset (then the owners decide). */
   enabled: boolean;
   /**
-   * Whether sharing is on until an owner decides: only in production
-   * (`NODE_ENV=production`, as in the Docker image and `npm start`), so
-   * `npm run dev`, tests and scripts send nothing unless told to.
+   * Whether sharing is on until an owner decides. Always off unless an owner
+   * turns it on or `ANONYMOUS_STATS=true` forces it (party / privacy default).
    */
   byDefault: boolean;
   /** The receiver's base address. */
@@ -161,5 +160,5 @@ export function statsFromEnv(env: Record<string, string | undefined> = process.e
   const rawUrl = env.STATS_URL?.trim();
   const url = rawUrl ? parseStatsUrl(rawUrl) : DEFAULT_STATS_URL;
   if (!url) throw new Error(`STATS_URL must be an https:// address without user name, password, query string or fragment (got "${env.STATS_URL}")`);
-  return { fromEnv: flag !== null, enabled: flag === true, byDefault: env.NODE_ENV === "production", url };
+  return { fromEnv: flag !== null, enabled: flag === true, byDefault: false, url };
 }

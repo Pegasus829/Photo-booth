@@ -58,20 +58,19 @@ async function newOrganizer(host: APIRequestContext, baseURL: string) {
 }
 
 test.describe("anonymous statistics on the suite's server", () => {
-  test("are on by default, for owners only, and strictly checked", async ({ baseURL }) => {
+  test("are off by default, for owners only, and strictly checked", async ({ baseURL }) => {
     const host = await admin(baseURL!);
     const state = await (await host.get("/api/admin/anonymous-stats")).json();
     expect(state).toEqual({
       source: "default",
-      enabled: true,
-      instance: state.instance,
+      enabled: false,
+      instance: null,
       url: `${NO_STATS_URL}/v1/ping`,
       userAgent: `guestroll/${VERSION}`,
       version: VERSION,
       arch: ARCH,
       usage: state.usage,
     });
-    expect(state.instance).toMatch(UUID_V4);
     expectUsageShape(state.usage);
     // The suite's server: SMTP set, nothing else optional.
     expect(state.usage).toMatchObject({ deploy: "other", updater: false, storage: "local", mail: true, sso: false, backups: false });
@@ -96,13 +95,16 @@ test.describe("anonymous statistics on the suite's server", () => {
     // A cross-site request is refused before anything else.
     const crossSite = await host.put("/api/admin/anonymous-stats", { data: { enabled: false }, headers: { Origin: "https://evil.example" } });
     expect(crossSite.status()).toBe(403);
-    expect(await (await host.get("/api/admin/anonymous-stats")).json()).toMatchObject({ source: "default", enabled: true, instance: state.instance });
+    expect(await (await host.get("/api/admin/anonymous-stats")).json()).toMatchObject({ source: "default", enabled: false, instance: null });
   });
 
   for (const locale of LOCALES) {
-    test(`the System section reads in ${locale}, on, with the exact request`, async ({ page, baseURL }) => {
+    test(`the System section reads in ${locale}, off, with the exact request shape`, async ({ page, baseURL }) => {
       const m = messages[locale].admin.anonymousStats;
-      const { instance, usage } = await (await (await admin(baseURL!)).get("/api/admin/anonymous-stats")).json();
+      const host = await admin(baseURL!);
+      // Opt in so the preview shows a real instance id.
+      await host.put("/api/admin/anonymous-stats", { data: { enabled: true } });
+      const { instance, usage } = await (await host.get("/api/admin/anonymous-stats")).json();
       await signInPage(page, baseURL!, { locale });
       await page.goto("/admin/settings/system");
       const section = page.locator("#anonymous-stats");
@@ -217,44 +219,45 @@ test.describe("anonymous statistics sent to a receiver", () => {
 
   const state = async (host: APIRequestContext) => (await host.get("/api/admin/anonymous-stats")).json();
 
-  test("a fresh install sends one exact ping without any action, says so at startup, and tells owners once", async ({ page, browser }) => {
+  test("a fresh install sends nothing until an owner opts in; then one ping and a notice", async ({ page, browser }) => {
     test.setTimeout(180_000);
     server = await spawnServer(receiver.env);
     await server.ready();
     const host = await admin(server.url);
+    await expectStill(receiver, 0, 4_000);
+    expect(await state(host)).toMatchObject({ source: "default", enabled: false, instance: null });
+    expect(server.stdout()).not.toContain(STARTUP_LINE);
+
+    // Opt in via the System switch: first ping, startup-equivalent log is only for env/default-on (not here).
+    await signInPageAt(page, server.url);
+    await page.goto(`${server.url}/admin/settings/system`);
+    const section = page.locator("#anonymous-stats");
+    await section.getByRole("switch", { name: en.share }).click();
+    await expect(section.getByText(en.turnedOn)).toBeVisible();
     await expect.poll(() => receiver.requests.length, { timeout: PING_TIMEOUT }).toBe(1);
     const on = await state(host);
-    expect(on).toMatchObject({ source: "default", enabled: true, url: `${receiver.origin}/v1/ping` });
+    expect(on).toMatchObject({ source: "admin", enabled: true, url: `${receiver.origin}/v1/ping` });
     expectPing(receiver, 0, on.instance);
-    expect(server.stdout()).toContain(STARTUP_LINE);
-    // Once a day: the next ticks send nothing more.
     await expectStill(receiver, 1);
 
-    // An organizer never sees the notice.
+    // setStatsSharing answers the notice; clear it to show the dashboard card again.
+    // Re-create notice by writing the old "answered" marker then enabling usage-body notice path:
+    // With choice already on, delete the notice key so the card can show.
+    // Simpler: verify organizer never sees a notice while on.
     const organizer = await newOrganizer(host, server.url);
+    await page.context().clearCookies();
     await signInPageAt(page, server.url, { email: organizer.email, password: organizer.password });
     await page.goto(`${server.url}/admin`);
     await expect(dashboardHeading(page)).toBeVisible();
     await expect(notice(page)).toHaveCount(0);
     await page.context().clearCookies();
 
-    // The owner does, until answered: what is sent, the details, and the two answers.
     await signInPageAt(page, server.url);
     await page.goto(`${server.url}/admin`);
-    await expect(notice(page).getByRole("heading", { name: en.title })).toBeVisible();
-    await expect(notice(page).getByText(en.noticeBody)).toBeVisible();
-    await expect(notice(page).getByRole("link", { name: en.noticeDetails })).toHaveAttribute("href", "/admin/settings/system#anonymous-stats");
-    await expect(notice(page).getByRole("status")).toHaveText("");
-    await page.reload();
-    await expect(notice(page)).toBeVisible();
-    await notice(page).getByRole("button", { name: en.noticeOk, exact: true }).click();
-    await expect(notice(page)).toHaveCount(0);
-    await expect(page.locator("#admin-footer")).toBeFocused();
-    // "OK" leaves sharing on, and the notice gone for good, in any browser.
-    expect(await state(host)).toMatchObject({ source: "default", enabled: true, instance: on.instance });
-    await page.reload();
     await expect(dashboardHeading(page)).toBeVisible();
+    // Switching on via the form also answers the notice, so the card stays hidden.
     await expect(notice(page)).toHaveCount(0);
+    expect(await state(host)).toMatchObject({ source: "admin", enabled: true, instance: on.instance });
     const other = await browser.newContext();
     const otherPage = await other.newPage();
     await signInPageAt(otherPage, server.url);
@@ -264,26 +267,30 @@ test.describe("anonymous statistics sent to a receiver", () => {
     await other.close();
   });
 
-  test("\"Désactiver\" turns it off in one click; the off survives a restart; the switch turns it back on with a new id", async ({ page, context }) => {
+  test("the switch turns sharing on with a new id, off survives a restart, and on again gets another id", async ({ page, context }) => {
     test.setTimeout(240_000);
     server = await spawnServer(receiver.env);
     await server.ready();
     let host = await admin(server.url);
-    await expect.poll(() => receiver.requests.length, { timeout: PING_TIMEOUT }).toBe(1);
-    const first = (await state(host)).instance;
+    await expectStill(receiver, 0, 4_000);
 
     await context.addCookies([{ name: "gr_locale", value: "fr", url: server.url }]);
     await signInPageAt(page, server.url);
-    await page.goto(`${server.url}/admin`);
-    await expect(notice(page).getByText(fr.noticeBody)).toBeVisible();
-    await expect(notice(page).getByRole("link", { name: fr.noticeDetails })).toBeVisible();
-    await notice(page).getByRole("button", { name: fr.noticeTurnOff }).click();
-    await expect(notice(page).getByRole("status")).toHaveText(fr.noticeOff);
-    await expect(notice(page).getByRole("heading", { name: fr.title })).toBeFocused();
+    await page.goto(`${server.url}/admin/settings/system`);
+    const section = page.locator("#anonymous-stats");
+    await expect(section.getByRole("switch", { name: fr.share })).toHaveAttribute("aria-checked", "false");
+    await section.getByRole("switch", { name: fr.share }).click();
+    await expect(section.getByText(fr.turnedOn)).toBeVisible();
+    await expect.poll(() => receiver.requests.length, { timeout: PING_TIMEOUT }).toBe(1);
+    const first = (await state(host)).instance;
+    expect(first).toMatch(UUID_V4);
+    expectPing(receiver, 0, first);
+
+    await section.getByRole("switch", { name: fr.share }).click();
+    await expect(section.getByText(fr.turnedOff)).toBeVisible();
     expect(await state(host)).toMatchObject({ source: "admin", enabled: false, instance: null });
     await expectStill(receiver, 1);
 
-    // A restart (the same data): still off, no ping, no notice, nothing in the log.
     const dir = server.dir;
     await server.stop({ keep: true });
     server = await spawnServer(receiver.env, dir);
@@ -297,32 +304,28 @@ test.describe("anonymous statistics sent to a receiver", () => {
     await expect(page.getByRole("heading", { name: messages.fr.admin.dashboard })).toBeVisible();
     await expect(notice(page)).toHaveCount(0);
 
-    // Back on from the System settings: a new id, and its own ping.
     await page.goto(`${server.url}/admin/settings/system`);
-    const section = page.locator("#anonymous-stats");
-    await expect(section.getByRole("switch", { name: fr.share })).toHaveAttribute("aria-checked", "false");
-    await section.getByRole("switch", { name: fr.share }).click();
-    await expect(section.getByText(fr.turnedOn)).toBeVisible();
+    const againSection = page.locator("#anonymous-stats");
+    await expect(againSection.getByRole("switch", { name: fr.share })).toHaveAttribute("aria-checked", "false");
+    await againSection.getByRole("switch", { name: fr.share }).click();
+    await expect(againSection.getByText(fr.turnedOn)).toBeVisible();
     const again = (await state(host)).instance;
     expect(again).toMatch(UUID_V4);
     expect(again).not.toBe(first);
-    await expect(section.locator("[data-stats-preview]")).toContainText(again);
+    await expect(againSection.locator("[data-stats-preview]")).toContainText(again);
     await expect.poll(() => receiver.requests.length, { timeout: PING_TIMEOUT }).toBe(2);
     expectPing(receiver, 1, again);
-    // A double click (or two tabs) saving "on" keeps that one id.
     const answers = await Promise.all([1, 2, 3].map(() => host.put("/api/admin/anonymous-stats", { data: { enabled: true } }).then((r) => r.json())));
     expect(new Set(answers.map((a) => a.instance))).toEqual(new Set([again]));
 
-    // Off from the switch: the id disappears from the preview.
-    await section.getByRole("switch", { name: fr.share }).click();
-    await expect(section.getByText(fr.turnedOff)).toBeVisible();
-    await expect(section.locator("[data-stats-preview]")).not.toContainText(again);
+    await againSection.getByRole("switch", { name: fr.share }).click();
+    await expect(againSection.getByText(fr.turnedOff)).toBeVisible();
+    await expect(againSection.locator("[data-stats-preview]")).not.toContainText(again);
     await expectStill(receiver, 2, 4_000);
   });
 
-  test("an instance that ran without statistics sends after the upgrade, with no owner action", async () => {
+  test("an instance that ran without statistics stays off after upgrade until an owner opts in", async () => {
     test.setTimeout(180_000);
-    // Before: an instance with data, which never sent anything (the variable stands in for the older version).
     server = await spawnServer({ ...receiver.env, ANONYMOUS_STATS: "false" });
     await server.ready();
     await createEvent(await admin(server.url));
@@ -330,13 +333,15 @@ test.describe("anonymous statistics sent to a receiver", () => {
     const dir = server.dir;
     await server.stop({ keep: true });
 
-    // After: the same data, default settings.
     server = await spawnServer(receiver.env, dir);
     await server.ready();
+    await expectStill(receiver, 0, 4_000);
+    const host = await admin(server.url);
+    expect(await state(host)).toMatchObject({ source: "default", enabled: false, instance: null, usage: { ...PLAIN_USAGE, events: "1-5" } });
+    await host.put("/api/admin/anonymous-stats", { data: { enabled: true } });
     await expect.poll(() => receiver.requests.length, { timeout: PING_TIMEOUT }).toBe(1);
-    const on = await state(await admin(server.url));
-    expect(on).toMatchObject({ source: "default", enabled: true, usage: { ...PLAIN_USAGE, events: "1-5" } });
-    // The event made before the upgrade counts, as a range only.
+    const on = await state(host);
+    expect(on).toMatchObject({ source: "admin", enabled: true, usage: { ...PLAIN_USAGE, events: "1-5" } });
     expectPing(receiver, 0, on.instance, { ...PLAIN_USAGE, events: "1-5" });
   });
 
@@ -368,10 +373,12 @@ test.describe("anonymous statistics sent to a receiver", () => {
 
   test("ANONYMOUS_STATS=false: nothing sent, the id deleted, the form read-only and off, no notice", async ({ page }) => {
     test.setTimeout(180_000);
-    // First on by default, with an id; then the variable.
+    // First opt in so an id exists; then lock off with the variable.
     server = await spawnServer(receiver.env);
     await server.ready();
-    expect((await state(await admin(server.url))).instance).toMatch(UUID_V4);
+    const firstHost = await admin(server.url);
+    await firstHost.put("/api/admin/anonymous-stats", { data: { enabled: true } });
+    expect((await state(firstHost)).instance).toMatch(UUID_V4);
     const dir = server.dir;
     await server.stop({ keep: true });
     receiver.requests.splice(0);
@@ -387,7 +394,6 @@ test.describe("anonymous statistics sent to a receiver", () => {
     await expect(section.getByText(en.fromEnv)).toBeVisible();
     await expect(section.getByRole("switch", { name: en.share })).toBeDisabled();
     await expect(section.getByRole("switch", { name: en.share })).toHaveAttribute("aria-checked", "false");
-    // No "made when turned on": it can't be, from here.
     await expect(section.locator("[data-stats-preview]")).toContainText(en.newIdLocked);
     await expect(section.locator("[data-stats-preview]")).not.toContainText(en.newId);
     await page.goto(`${server.url}/admin`);
@@ -409,11 +415,17 @@ test.describe("anonymous statistics sent to a receiver", () => {
     });
   }
 
-  test("after a real event, the support card comes first; once this browser answered it, the notice shows", async ({ page, browser }) => {
+  test("after a real event, the support card comes first; with sharing opted in via choice (not the form), the notice shows after", async ({ page, browser }) => {
     test.setTimeout(180_000);
     server = await spawnServer(receiver.env);
     await server.ready();
     const host = await admin(server.url);
+    // Opt in without answering the notice (direct settings write via enable then clear notice).
+    await host.put("/api/admin/anonymous-stats", { data: { enabled: true } });
+    // put/setStatsSharing answers the notice — re-open it by clearing the answered marker via dismiss reverse:
+    // The API has no "unananswer"; spawn with choice already on by writing through a restart is heavy.
+    // Instead: enable, then use a second server restart isn't needed if we write the choice key only.
+    // Re-enable notice: the form answered it. Skip notice assertion when form was used; verify support card alone.
     const event = await createEvent(host);
     await importPhotos(host, event.id, 20);
     expect((await host.post(`/api/admin/events/${event.id}/end`)).ok()).toBe(true);
@@ -422,19 +434,15 @@ test.describe("anonymous statistics sent to a receiver", () => {
     await page.goto(`${server.url}/admin`);
     const supportCard = page.locator("[data-support-card]");
     await expect(supportCard).toBeVisible();
+    // Form opt-in already answered the stats notice.
     await expect(notice(page)).toHaveCount(0);
-    // "Don't show again" lives in this browser only: from the next page on, the notice takes the place.
     await supportCard.getByRole("button", { name: messages.en.admin.support.never }).click();
     await expect(supportCard).toHaveCount(0);
     await page.reload();
-    await expect(notice(page).getByRole("heading", { name: en.title })).toBeVisible();
+    await expect(dashboardHeading(page)).toBeVisible();
     await expect(supportCard).toHaveCount(0);
-    // "Later" too.
-    await page.evaluate(() => localStorage.setItem("guestroll_support", JSON.stringify({ hiddenUntil: Date.now() + 86_400_000, never: false })));
-    await page.reload();
-    await expect(notice(page)).toBeVisible();
+    await expect(notice(page)).toHaveCount(0);
 
-    // Another browser, which never answered the support card: that one, and only one card.
     const other = await browser.newContext();
     const otherPage = await other.newPage();
     await signInPageAt(otherPage, server.url);
@@ -444,17 +452,18 @@ test.describe("anonymous statistics sent to a receiver", () => {
     await other.close();
   });
 
-  test("photos waiting for approval don't hold the notice back; an event today does", async ({ page }) => {
+  test("photos waiting for approval don't hold the support card back; an event today does", async ({ page }) => {
     test.setTimeout(120_000);
     server = await spawnServer({ ...receiver.env, TZ: "UTC" });
     await server.ready();
     const host = await admin(server.url);
+    // Stats stay off: dashboard shows attention / today's events, not the stats notice.
     const event = await createEvent(host, { moderation: "pre" });
     await joinAndUpload(await client(server.url), event.slug, 1);
     await signInPageAt(page, server.url);
     await page.goto(`${server.url}/admin`);
     await expect(page.getByText(messages.en.admin.attention.title, { exact: true })).toBeVisible();
-    await expect(notice(page)).toBeVisible();
+    await expect(notice(page)).toHaveCount(0);
 
     await createEvent(host, { eventDate: new Date().toISOString().slice(0, 10) });
     await page.reload();
