@@ -30,8 +30,8 @@ export const events = sqliteTable("events", {
   liveCamera: integer("live_camera", { mode: "boolean" }).notNull().default(false),
   /** Guests may pick a filter before shooting; applied in the browser, before the upload. */
   captureFilters: integer("capture_filters", { mode: "boolean" }).notNull().default(false),
-  /** Drawn around every guest photo in the browser: `none`, `print`, `border`, `stamp`, `film`, `gold`, or `night`. */
-  frame: text("frame", { enum: ["none", "print", "border", "stamp", "film", "gold", "night"] }).notNull().default("none"),
+  /** Drawn around every guest photo in the browser: `none`, `print`, `border`, `stamp`, `film`, `gold`, `night`, or `birthday`. */
+  frame: text("frame", { enum: ["none", "print", "border", "stamp", "film", "gold", "night", "birthday"] }).notNull().default("none"),
   maxPhotosPerGuest: integer("max_photos_per_guest").notNull().default(0),
   /** Language guests see unless they pick one; null follows each guest's browser. */
   defaultLocale: text("default_locale", { enum: ["en", "fr", "it", "es", "de"] }),

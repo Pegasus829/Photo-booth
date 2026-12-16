@@ -8,11 +8,11 @@
 export const FILTERS = ["none", "bw", "warm", "vintage", "vivid"] as const;
 export type Filter = (typeof FILTERS)[number];
 
-export const FRAMES = ["none", "print", "border", "stamp", "film", "gold", "night"] as const;
+export const FRAMES = ["none", "print", "border", "stamp", "film", "gold", "night", "birthday"] as const;
 export type Frame = (typeof FRAMES)[number];
 
 /** Frames with a band under the photo for the event name. */
-export const CAPTION_FRAMES = ["print", "border", "film", "gold", "night"] as const;
+export const CAPTION_FRAMES = ["print", "border", "film", "gold", "night", "birthday"] as const;
 export type CaptionFrame = (typeof CAPTION_FRAMES)[number];
 
 export const isCaptionFrame = (frame: Frame): frame is CaptionFrame => (CAPTION_FRAMES as readonly string[]).includes(frame);
@@ -90,6 +90,12 @@ export function frameLayout(frame: Frame, width: number, height: number) {
     case "night": {
       const side = Math.round(short * 0.045);
       const bottom = Math.round(short * 0.12);
+      return { width: width + side * 2, height: height + side + bottom, x: side, y: side, captionHeight: bottom };
+    }
+    case "birthday": {
+      // A wider mat for the champagne line and corner marks, and room for the name and date.
+      const side = Math.round(short * 0.06);
+      const bottom = Math.round(short * 0.18);
       return { width: width + side * 2, height: height + side + bottom, x: side, y: side, captionHeight: bottom };
     }
     default:

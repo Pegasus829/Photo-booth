@@ -59,6 +59,17 @@ function FramePreview({ frame }: { frame: Frame }) {
           <span className="mx-auto mb-0.5 h-1 w-1/2 rounded-full bg-[#f7f4ee]/70" />
         </span>
       )}
+      {frame === "birthday" && (
+        <span className="relative flex flex-col gap-1 bg-[#1c1916] p-1.5 ring-1 ring-inset ring-[#d4b483]/80">
+          <span className="absolute top-0.5 left-0.5 size-1 rotate-45 bg-[#e7d3a1]" />
+          <span className="absolute top-0.5 right-0.5 size-1 rotate-45 bg-[#e7d3a1]" />
+          <span className="absolute bottom-0.5 left-0.5 size-1 rotate-45 bg-[#e7d3a1]" />
+          <span className="absolute right-0.5 bottom-0.5 size-1 rotate-45 bg-[#e7d3a1]" />
+          <span className="block min-h-0 flex-1 ring-1 ring-accent">{photo}</span>
+          <span className="mx-auto h-px w-1/3 bg-[#d4b483]" />
+          <span className="mx-auto mb-0.5 h-1 w-1/2 rounded-full bg-[#f4efe6]/70" />
+        </span>
+      )}
     </span>
   );
 }

@@ -41,7 +41,7 @@ describe("frames", () => {
     expect(print).toMatchObject({ x: 44, y: 44, width: 1088, height: 1004, captionHeight: 160 });
     expect(frameLayout("none", 1000, 800)).toEqual({ width: 1000, height: 800, x: 0, y: 0, captionHeight: 0 });
     expect(frameLayout("stamp", 1000, 800).width).toBe(1000);
-    for (const frame of ["film", "gold", "night"] as const) {
+    for (const frame of ["film", "gold", "night", "birthday"] as const) {
       const layout = frameLayout(frame, 1000, 800);
       expect(layout.width).toBeGreaterThan(1000);
       expect(layout.height - 800).toBeGreaterThan(layout.width - 1000);
