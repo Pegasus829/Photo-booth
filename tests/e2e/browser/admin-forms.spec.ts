@@ -97,6 +97,20 @@ test.describe("event settings", () => {
     await page.getByRole("link", { name: "Stats" }).click();
     await expect(page).toHaveURL(/tab=stats/);
   });
+
+  test("the look settings offer the film, gold and night frames", async ({ page, baseURL }) => {
+    const host = await admin(baseURL!);
+    const event = await createEvent(host);
+    await signInPage(page, baseURL!);
+    await page.goto(`/admin/events/${event.id}?tab=settings`);
+    await page.locator("#look").scrollIntoViewIfNeeded();
+    for (const name of ["Film strip", "Gold", "Night"]) {
+      await expect(page.getByRole("radio", { name })).toBeVisible();
+    }
+    await page.getByText("Film strip", { exact: true }).click();
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect.poll(async () => (await (await host.get(`/api/admin/events/${event.id}`)).json()).event.frame).toBe("film");
+  });
 });
 
 test.describe("instance settings", () => {

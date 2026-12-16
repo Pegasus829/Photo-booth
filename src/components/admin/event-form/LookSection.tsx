@@ -31,6 +31,34 @@ function FramePreview({ frame }: { frame: Frame }) {
           <span className="absolute right-1 bottom-1 size-3 rounded-full bg-accent ring-2 ring-white" />
         </span>
       )}
+      {frame === "film" && (
+        <span className="relative flex flex-col gap-1 bg-[#161616] px-2 py-1">
+          <span className="absolute inset-y-1 left-0.5 flex flex-col justify-evenly">
+            <span className="size-1 rounded-[1px] bg-[#f3efe6]" />
+            <span className="size-1 rounded-[1px] bg-[#f3efe6]" />
+            <span className="size-1 rounded-[1px] bg-[#f3efe6]" />
+          </span>
+          <span className="absolute inset-y-1 right-0.5 flex flex-col justify-evenly">
+            <span className="size-1 rounded-[1px] bg-[#f3efe6]" />
+            <span className="size-1 rounded-[1px] bg-[#f3efe6]" />
+            <span className="size-1 rounded-[1px] bg-[#f3efe6]" />
+          </span>
+          {photo}
+          <span className="mx-auto mb-0.5 h-1 w-1/2 rounded-full bg-[#f3efe6]/70" />
+        </span>
+      )}
+      {frame === "gold" && (
+        <span className="flex flex-col gap-1 rounded-[2px] bg-[#e4c37a] p-1">
+          {photo}
+          <span className="mx-auto mb-0.5 h-1 w-1/2 rounded-full bg-[#3a2a12]/40" />
+        </span>
+      )}
+      {frame === "night" && (
+        <span className="flex flex-col gap-1 rounded-[2px] bg-[#1c1d22] p-1">
+          <span className="block min-h-0 flex-1 ring-1 ring-accent">{photo}</span>
+          <span className="mx-auto mb-0.5 h-1 w-1/2 rounded-full bg-[#f7f4ee]/70" />
+        </span>
+      )}
     </span>
   );
 }

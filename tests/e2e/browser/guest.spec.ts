@@ -308,6 +308,30 @@ test.describe("filters and frames on a phone", () => {
     expect(Math.abs(r - g) + Math.abs(g - b)).toBeLessThan(12);
     expect(at(2, 2).every((v) => v > 240)).toBe(true);
   });
+
+  test("a film-strip frame is drawn on the photo before it's sent", async ({ page, baseURL }) => {
+    const host = await admin(baseURL!);
+    const event = await createEvent(host, { name: "Film", askGuestName: false, frame: "film" });
+    await page.goto(`/e/${event.slug}`);
+    const chooser = page.waitForEvent("filechooser");
+    await page.getByRole("button", { name: "Take a photo" }).click();
+    const red = await sharp({ create: { width: 800, height: 600, channels: 3, background: { r: 220, g: 30, b: 30 } } }).jpeg().toBuffer();
+    await (await chooser).setFiles({ name: "red.jpg", mimeType: "image/jpeg", buffer: red });
+    await expect(page.getByText("01", { exact: true })).toBeVisible();
+
+    const { photos } = await (await host.get(`/api/admin/events/${event.id}/photos`)).json();
+    const stored = await host.get(`/api/media/${photos[0].id}?v=original`);
+    const image = sharp(await stored.body());
+    const meta = await image.metadata();
+    expect(meta.width).toBeGreaterThan(800);
+    expect(meta.height! - 600).toBeGreaterThan(meta.width! - 800);
+    const { data, info } = await image.raw().toBuffer({ resolveWithObject: true });
+    const corner = [...data.subarray(0, 3)];
+    // The film border is nearly black, not the white of an instant print.
+    expect(corner.every((v) => v < 40)).toBe(true);
+    const middle = ((Math.round(info.height * 0.4) * info.width + Math.round(info.width / 2)) * info.channels);
+    expect(data[middle]).toBeGreaterThan(180);
+  });
 });
 
 test.describe("content security policy", () => {

@@ -32,7 +32,7 @@ const ALL_INVALID = {
   moderation: "maybe",
   sharedAlbum: "always",
   captureMode: "film",
-  frame: "gold",
+  frame: "neon",
   maxPhotosPerGuest: -1,
   galleryLinkDays: 99999,
   defaultLocale: "xx",

@@ -1,6 +1,6 @@
 "use client";
 
-import { applyFilter, frameLayout, type Filter, type Frame } from "@/lib/effects";
+import { applyFilter, frameLayout, isCaptionFrame, type Filter, type Frame } from "@/lib/effects";
 import type { PublicEvent } from "@/lib/events";
 
 const MAX_DIMENSION = 3200;
@@ -11,6 +11,36 @@ function loadLogo(url: string): Promise<ImageBitmap | null> {
     logoCache = { url, image: fetch(url).then((r) => (r.ok ? r.blob() : null)).then((b) => (b ? createImageBitmap(b) : null)).catch(() => null) };
   }
   return logoCache.image;
+}
+
+function frameFill(frame: Frame, accent: string) {
+  if (frame === "border") return accent;
+  if (frame === "film") return "#161616";
+  if (frame === "gold") return "#e4c37a";
+  if (frame === "night") return "#1c1d22";
+  return "#ffffff";
+}
+
+function captionInk(frame: Frame) {
+  if (frame === "border") return getComputedStyle(document.documentElement).getPropertyValue("--color-accent-ink").trim() || "#1a1b1d";
+  if (frame === "film" || frame === "night") return "#f7f4ee";
+  if (frame === "gold") return "#3a2a12";
+  return "#1a1b1d";
+}
+
+/** Sprocket holes in the side gutters of the film frame. */
+function drawFilmHoles(ctx: CanvasRenderingContext2D, layout: { width: number; x: number; y: number }, photoHeight: number) {
+  const hole = Math.max(4, Math.round(layout.x * 0.38));
+  const step = Math.round(hole * 2.1);
+  const left = Math.round((layout.x - hole) / 2);
+  const right = layout.width - left - hole;
+  ctx.fillStyle = "#f3efe6";
+  for (let y = layout.y + Math.round(hole * 0.3); y + hole < layout.y + photoHeight; y += step) {
+    ctx.beginPath();
+    ctx.roundRect(left, y, hole, Math.round(hole * 0.72), hole * 0.2);
+    ctx.roundRect(right, y, hole, Math.round(hole * 0.72), hole * 0.2);
+    ctx.fill();
+  }
 }
 
 function fitText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number, size: number, weight: number, family: string) {
@@ -49,10 +79,18 @@ export async function applyEffects(file: File, effects: { filter: Filter; frame:
   if (!ctx) return file;
 
   const accent = event.accentColor;
-  ctx.fillStyle = frame === "border" ? accent : "#ffffff";
+  ctx.fillStyle = frameFill(frame, accent);
   ctx.fillRect(0, 0, layout.width, layout.height);
   ctx.drawImage(bitmap, layout.x, layout.y, w, h);
   bitmap.close();
+
+  if (frame === "night") {
+    const line = Math.max(2, Math.round(Math.min(w, h) * 0.008));
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = line;
+    ctx.strokeRect(layout.x - line / 2, layout.y - line / 2, w + line, h + line);
+  }
+  if (frame === "film") drawFilmHoles(ctx, layout, h);
 
   if (filter !== "none") {
     const pixels = ctx.getImageData(layout.x, layout.y, w, h);
@@ -61,36 +99,35 @@ export async function applyEffects(file: File, effects: { filter: Filter; frame:
   }
 
   const family = getComputedStyle(document.body).fontFamily || "sans-serif";
-  if (frame === "print" || frame === "border") {
+  if (isCaptionFrame(frame)) {
     const area = layout.captionHeight;
     const top = layout.y + h;
     // The page's language: the date reads as the guest reads dates.
     const date = event.eventDate
       ? new Intl.DateTimeFormat(document.documentElement.lang || undefined, { dateStyle: "long" }).format(new Date(`${event.eventDate}T12:00:00`))
       : "";
-    // On the event color, the text takes the same ink as the buttons do.
-    ctx.fillStyle = frame === "print" ? "#1a1b1d" : getComputedStyle(document.documentElement).getPropertyValue("--color-accent-ink").trim() || "#1a1b1d";
+    ctx.fillStyle = captionInk(frame);
     ctx.textBaseline = "middle";
     const maxWidth = layout.width - layout.x * 2 - (event.logoVersion ? area : 0) * 1.2;
-    if (frame === "print") {
+    if (frame === "print" || frame === "gold") {
       ctx.textAlign = "center";
       fitText(ctx, event.name, maxWidth, Math.round(area * 0.28), 700, family);
       ctx.fillText(event.name, layout.width / 2, top + area * (date ? 0.4 : 0.5));
       if (date) {
-        ctx.globalAlpha = 0.6;
+        ctx.globalAlpha = 0.7;
         fitText(ctx, date, maxWidth, Math.round(area * 0.15), 500, family);
         ctx.fillText(date, layout.width / 2, top + area * 0.72);
         ctx.globalAlpha = 1;
       }
     } else {
-      ctx.textAlign = "left";
+      ctx.textAlign = frame === "film" || frame === "night" ? "center" : "left";
       const caption = date ? `${event.name}, ${date}` : event.name;
       fitText(ctx, caption, maxWidth, Math.round(area * 0.42), 700, family);
-      ctx.fillText(caption, layout.x, top + area / 2);
+      ctx.fillText(caption, frame === "border" ? layout.x : layout.width / 2, top + area / 2);
     }
   }
 
-  if (frame === "stamp" || ((frame === "print" || frame === "border") && event.logoVersion)) {
+  if (frame === "stamp" || (isCaptionFrame(frame) && event.logoVersion)) {
     const logo = event.logoVersion ? await loadLogo(`/api/e/${event.slug}/logo?v=${event.logoVersion}`) : null;
     if (logo) {
       // In a frame the logo sits in the caption band, so it can't be taller than the band.
