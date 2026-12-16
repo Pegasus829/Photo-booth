@@ -37,9 +37,15 @@ export async function PATCH(request: Request, { params }: Context) {
   const { slug, photoId } = await params;
   const event = getEventBySlug(slug);
   if (!event) return apiError("not_found");
-  // As a guest: an admin edits captions from the admin, where it isn't the guest's words.
-  const viewer = { ...(await getViewer()), admin: undefined, booth: boothDevice(event, await getGuestSession()) };
-  if (!viewer.guestId || !canEnterEvent(event, viewer)) return apiError("not_found");
+  // The write is the guest's: an admin edits other people's captions from the admin,
+  // where the words aren't theirs. Entry is checked on the session that opened the
+  // page, though. The guest page lets an admin in without joining, and the photo
+  // that browser just sent is marked theirs (`captionEditable`). Requiring the
+  // event in the guest cookie after dropping the admin would answer "not found"
+  // for a caption the page itself offered.
+  const entered = await getViewer();
+  const viewer = { ...entered, admin: undefined, booth: boothDevice(event, await getGuestSession()) };
+  if (!viewer.guestId || !canEnterEvent(event, entered)) return apiError("not_found");
   const photo = getPhoto(photoId);
   const write = photo ? captionWrite(event, photo, viewer) : "not_found";
   if (write !== "ok") return apiError(write);

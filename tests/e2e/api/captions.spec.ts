@@ -149,6 +149,25 @@ test.describe("guest captions", () => {
     expect((await albumOf(host, event.id)).photos[0].caption).toBeUndefined();
   });
 
+  test("an admin previewing the guest page can caption the photo that browser just sent", async ({ baseURL }) => {
+    const host = await admin(baseURL!);
+    const event = await createEvent(host);
+    // The guest page lets a signed-in admin in without the join that records the
+    // event on the guest cookie. The upload still belongs to this browser.
+    const uploaded = await upload(host, event.slug);
+    expect(uploaded.status()).toBe(201);
+    const { photo: dto } = await uploaded.json();
+    expect(dto).toMatchObject({ mine: true, captionEditable: true });
+
+    const saved = await edit(host, event.slug, dto.id, { caption: "Smile" });
+    expect(saved.status()).toBe(200);
+    expect((await saved.json()).photo).toMatchObject({ caption: "Smile", captionEditable: true });
+
+    // Another admin, with no guest cookie of their own, still isn't this guest.
+    const other = await admin(baseURL!);
+    expect((await edit(other, event.slug, dto.id, { caption: "Not theirs" })).status()).toBe(404);
+  });
+
   test("with captions off, an upload keeps its photo and drops the words, and edits are refused", async ({ baseURL }) => {
     const host = await admin(baseURL!);
     const event = await createEvent(host, { guestCaptions: false, sharedAlbum: "during" });
