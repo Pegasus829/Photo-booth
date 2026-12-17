@@ -8,7 +8,9 @@ capture mode, language. This page is about changing the code itself.
 Filters and frames are applied by the upload queue (`components/upload/applyEffects.ts`),
 not by the capture component: a custom capture component gets them for free.
 The pixel math is in `src/lib/effects.ts`; add a filter there and to `FILTERS`,
-then give it a name in the translations.
+then give it a name in the translations. A new frame goes in `FRAMES` and
+`frameLayout`, is drawn in `components/upload/applyEffects.ts`, and needs a
+name, a hint and a sketch in the event form.
 
 ## Replace the capture component
 

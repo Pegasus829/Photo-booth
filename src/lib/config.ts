@@ -290,8 +290,8 @@ export const config = {
    */
   analytics: analyticsFromEnv(),
   /**
-   * Anonymous usage statistics for the project's maintainer: off by default,
-   * until an owner turns them on in Admin → Settings → System, or
+   * Anonymous usage statistics for the project's maintainer: on by default,
+   * until an owner turns them off in Admin → Settings → System, or
    * ANONYMOUS_STATS decides (then it wins and the form is read-only). Never
    * in a demo. See lib/anonymousStats.
    */

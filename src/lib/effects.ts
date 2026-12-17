@@ -8,8 +8,14 @@
 export const FILTERS = ["none", "bw", "warm", "vintage", "vivid"] as const;
 export type Filter = (typeof FILTERS)[number];
 
-export const FRAMES = ["none", "print", "border", "stamp"] as const;
+export const FRAMES = ["none", "print", "border", "stamp", "film", "gold", "night", "birthday"] as const;
 export type Frame = (typeof FRAMES)[number];
+
+/** Frames with a band under the photo for the event name. */
+export const CAPTION_FRAMES = ["print", "border", "film", "gold", "night", "birthday"] as const;
+export type CaptionFrame = (typeof CAPTION_FRAMES)[number];
+
+export const isCaptionFrame = (frame: Frame): frame is CaptionFrame => (CAPTION_FRAMES as readonly string[]).includes(frame);
 
 const clamp = (v: number) => (v < 0 ? 0 : v > 255 ? 255 : v);
 
@@ -68,6 +74,28 @@ export function frameLayout(frame: Frame, width: number, height: number) {
     case "border": {
       const side = Math.round(short * 0.035);
       const bottom = Math.round(short * 0.09);
+      return { width: width + side * 2, height: height + side + bottom, x: side, y: side, captionHeight: bottom };
+    }
+    case "film": {
+      // Side gutters hold the sprocket holes; the name sits in a shorter band.
+      const side = Math.round(short * 0.08);
+      const bottom = Math.round(short * 0.12);
+      return { width: width + side * 2, height: height + side + bottom, x: side, y: side, captionHeight: bottom };
+    }
+    case "gold": {
+      const side = Math.round(short * 0.05);
+      const bottom = Math.round(short * 0.16);
+      return { width: width + side * 2, height: height + side + bottom, x: side, y: side, captionHeight: bottom };
+    }
+    case "night": {
+      const side = Math.round(short * 0.045);
+      const bottom = Math.round(short * 0.12);
+      return { width: width + side * 2, height: height + side + bottom, x: side, y: side, captionHeight: bottom };
+    }
+    case "birthday": {
+      // A wider mat for the champagne line and corner marks, and room for the name and date.
+      const side = Math.round(short * 0.06);
+      const bottom = Math.round(short * 0.18);
       return { width: width + side * 2, height: height + side + bottom, x: side, y: side, captionHeight: bottom };
     }
     default:

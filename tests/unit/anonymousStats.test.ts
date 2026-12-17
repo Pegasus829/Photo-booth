@@ -132,10 +132,9 @@ describe("environment", () => {
     expect(statsFromEnv({ ANONYMOUS_STATS: "  " })).toEqual({ fromEnv: false, enabled: false, byDefault: false, url: DEFAULT_STATS_URL });
   });
 
-  it("is off by default in every environment (owners opt in, or ANONYMOUS_STATS=true)", () => {
-    for (const NODE_ENV of ["production", "development", "test", "", undefined]) {
-      expect(statsFromEnv({ NODE_ENV }).byDefault).toBe(false);
-    }
+  it("is on by default in production only: not in development, tests or scripts", () => {
+    expect(statsFromEnv({ NODE_ENV: "production" }).byDefault).toBe(true);
+    for (const NODE_ENV of ["development", "test", "", undefined]) expect(statsFromEnv({ NODE_ENV }).byDefault).toBe(false);
   });
 
   it.each([
