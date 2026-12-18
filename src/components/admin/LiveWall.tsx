@@ -219,7 +219,7 @@ export function LiveWall({ eventId, eventName, joinUrl, initialStyle, challenges
           {eventName}
           {now && <span className="ml-4 font-semibold text-white/70">· {now.label}</span>}
         </p>
-        {!style.showQr && <p className="shrink-0 text-xl text-white/60">{joinUrl.replace(/^https?:\/\//, "")}</p>}
+        {style.showUrl && !style.showQr && <p className="shrink-0 text-xl text-white/60">{joinUrl.replace(/^https?:\/\//, "")}</p>}
       </header>
 
       <main className="relative min-h-0 flex-1 px-10 pb-10">

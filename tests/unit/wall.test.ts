@@ -14,6 +14,13 @@ describe("wall style", () => {
     expect(parseWallStyle({ showHearts: "yes" }).showHearts).toBe(false);
   });
 
+  it("keeps the guest link on the wall unless asked to hide it", () => {
+    expect(DEFAULT_WALL.showUrl).toBe(true);
+    expect(parseWallStyle({}).showUrl).toBe(true);
+    expect(parseWallStyle({ showUrl: false }).showUrl).toBe(false);
+    expect(parseWallStyle({ showUrl: "yes" }).showUrl).toBe(true);
+  });
+
   it("keeps the places off the wall unless asked", () => {
     expect(DEFAULT_WALL.showPlaces).toBe(false);
     expect(parseWallStyle({ showPlaces: true }).showPlaces).toBe(true);
