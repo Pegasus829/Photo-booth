@@ -11,6 +11,12 @@ always run on their own at startup; take a backup first all the same
 
 ## [Unreleased]
 
+### Added
+
+- **A live-wall switch to hide the guest link**: *Show the guest link*, on by
+  default, keeps the address in the top-right. Turn it off to leave the corner
+  empty. The link stays hidden while *Show the QR code in a corner* is on.
+
 ## [1.0.1] - 2026-12-11
 
 ### Fixed
