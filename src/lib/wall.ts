@@ -7,6 +7,8 @@ export interface WallStyle {
   showChallenges: boolean;
   /** The guest QR code in a corner, so the room keeps joining. */
   showQr: boolean;
+  /** The guest link in the top-right. Hidden while the QR code is shown. */
+  showUrl: boolean;
   favoritesOnly: boolean;
   /** Approved guestbook text messages, between photos or along the bottom. */
   showMessages: boolean;
@@ -28,6 +30,7 @@ export const DEFAULT_WALL: WallStyle = {
   showNames: true,
   showChallenges: true,
   showQr: false,
+  showUrl: true,
   favoritesOnly: false,
   showMessages: false,
   showHearts: false,
@@ -47,6 +50,7 @@ export function parseWallStyle(value: unknown): WallStyle {
     showNames: bool("showNames"),
     showChallenges: bool("showChallenges"),
     showQr: bool("showQr"),
+    showUrl: bool("showUrl"),
     favoritesOnly: bool("favoritesOnly"),
     showMessages: bool("showMessages"),
     showHearts: bool("showHearts"),

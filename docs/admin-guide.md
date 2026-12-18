@@ -376,6 +376,7 @@ again.
   | Seconds per step | 3 to 30 |
   | Show who took each photo / the challenge | Captions under each photo |
   | Show the QR code in a corner | So the room keeps joining |
+  | Show the guest link | On by default: the address in the top-right, hidden while the QR code is shown |
   | Favorites only | Only the photos you starred |
   | Show guestbook messages | Approved text messages: between photos in *One print*, along the bottom otherwise |
   | Show the guests' hearts | Off by default. A small ♥ and the count on photos with hearts (on the print's border in *One print*, in a corner otherwise), updated with each refresh. Nothing else changes: the order stays the same |

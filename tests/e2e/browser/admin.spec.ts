@@ -219,6 +219,23 @@ test.describe("live wall", () => {
     const saved = await host.patch(`/api/admin/events/${event.id}`, { data: { wallStyle: { layout: "grid", slideSeconds: 1000, showQr: false } } });
     expect((await saved.json()).event.wallStyle).toMatchObject({ layout: "grid", slideSeconds: 30, showQr: false });
   });
+
+  test("shows the guest link unless the wall is set to hide it", async ({ page, baseURL }) => {
+    const host = await admin(baseURL!);
+    const event = await createEvent(host, { name: "Link wall", wallStyle: { showQr: false, showUrl: true } });
+    const address = `127.0.0.1:${new URL(baseURL!).port}/e/${event.slug}`;
+    await signIn(page);
+    await page.goto(`/admin/events/${event.id}/wall`);
+    await expect(page.getByText("Link wall")).toBeVisible();
+    await expect(page.getByText(address)).toBeVisible();
+
+    await page.goto(`/admin/events/${event.id}?tab=share`);
+    await page.getByRole("switch", { name: "Show the guest link" }).click();
+    await expect(page.getByText("Saved")).toBeVisible();
+    await page.goto(`/admin/events/${event.id}/wall`);
+    await expect(page.getByText("Link wall")).toBeVisible();
+    await expect(page.getByText(address)).toHaveCount(0);
+  });
 });
 
 test.describe("slideshow video", () => {

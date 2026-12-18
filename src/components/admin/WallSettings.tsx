@@ -52,6 +52,7 @@ export function WallSettings({ eventId, initial, hasChallenges, guestbook, heart
       <div className="grid gap-x-8 gap-y-4 md:grid-cols-2 [&>*]:min-w-0">
         <Switch label={t("admin.wallSettings.showNames")} checked={style.showNames} onChange={(v) => set("showNames", v)} />
         <Switch label={t("admin.wallSettings.showQr")} checked={style.showQr} onChange={(v) => set("showQr", v)} />
+        <Switch label={t("admin.wallSettings.showUrl")} hint={t("admin.wallSettings.showUrlHint")} checked={style.showUrl} onChange={(v) => set("showUrl", v)} />
         <Switch label={t("admin.wallSettings.favoritesOnly")} checked={style.favoritesOnly} onChange={(v) => set("favoritesOnly", v)} />
         {hasChallenges && <Switch label={t("admin.wallSettings.showChallenges")} checked={style.showChallenges} onChange={(v) => set("showChallenges", v)} />}
         {guestbook && <Switch label={t("admin.wallSettings.showMessages")} checked={style.showMessages} onChange={(v) => set("showMessages", v)} />}
